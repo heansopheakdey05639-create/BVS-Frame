@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Photo Frame Studio</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; text-align: center; background: #f0f2f5; padding: 20px; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        
+        /* Canvas Styling */
+        #canvas-container { margin: 20px 0; background: #ddd; display: inline-block; border: 4px solid #fff; box-shadow: 0 0 15px rgba(0,0,0,0.1); line-height: 0; }
+        canvas { max-width: 100%; height: auto; }
+
+        /* Gallery Styling */
+        .gallery { display: flex; justify-content: center; gap: 15px; margin-bottom: 20px; padding: 10px; overflow-x: auto; }
+        .frame-thumb { width: 80px; height: 80px; border: 3px solid #eee; border-radius: 8px; cursor: pointer; transition: 0.3s; object-fit: contain; background: #fafafa; }
+        .frame-thumb:hover { border-color: #007bff; }
+        .frame-thumb.active { border-color: #007bff; transform: scale(1.1); }
+
+        /* Controls Styling */
+        .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; max-width: 600px; margin: auto; background: #f9f9f9; padding: 20px; border-radius: 10px; }
+        .control-group { display: flex; flex-direction: column; text-align: left; font-weight: bold; font-size: 14px; }
+        button#download { grid-column: 1 / -1; padding: 15px; background: #28a745; color: white; border: none; border-radius: 8px; font-size: 18px; cursor: pointer; margin-top: 10px; }
+        button#download:hover { background: #218838; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Photo Frame Studio</h1>
+    <input type="file" id="upload" accept="image/*" style="margin-bottom: 20px;">
+
+    <div id="canvas-container">
+        <canvas id="photoCanvas"></canvas>
+    </div>
+
+    <h3>Select a Frame:</h3>
+    <div class="gallery" id="frameGallery">
+        <img src="frame1.png" class="frame-thumb active" onclick="changeFrame('frame1.png', this)">
+        <img src="frame2.png" class="frame-thumb" onclick="changeFrame('frame2.png', this)">
+        <img src="frame3.png" class="frame-thumb" onclick="changeFrame('frame3.png', this)">
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Zoom</label>
+            <input type="range" id="zoom" min="0.1" max="3" step="0.01" value="1">
+        </div>
+        <div class="control-group">
+            <label>Move Horizontal</label>
+            <input type="range" id="posX" min="-500" max="500" value="0">
+        </div>
+        <div class="control-group">
+            <label>Move Vertical</label>
+            <input type="range" id="posY" min="-500" max="500" value="0">
+        </div>
+        <button id="download">Download Final Photo</button>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('photoCanvas');
+    const ctx = canvas.getContext('2d');
+    const upload = document.getElementById('upload');
+    const zoomInput = document.getElementById('zoom');
+    const posXInput = document.getElementById('posX');
+    const posYInput = document.getElementById('posY');
+    const downloadBtn = document.getElementById('download');
+
+    let frameImg = new Image();
+    frameImg.src = 'frame1.png'; // Default starting frame
+
+    let userImg = new Image();
+    let imgLoaded = false;
+
+    // Change Frame Function
+    function changeFrame(src, element) {
+        frameImg.src = src;
+        // Update UI active state
+        document.querySelectorAll('.frame-thumb').forEach(el => el.classList.remove('active'));
+        element.classList.add('active');
+    }
+
+    // Load user image
+    upload.addEventListener('change', (e) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            userImg.onload = () => {
+                imgLoaded = true;
+                // Match canvas to frame size
+                canvas.width = frameImg.width || 800; 
+                canvas.height = frameImg.height || 800;
+                draw();
+            };
+            userImg.src = event.target.result;
+        };
+        reader.readAsDataURL(e.target.files[0]);
+    });
+
+    function draw() {
+        if (!imgLoaded) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const zoom = parseFloat(zoomInput.value);
+        const x = parseInt(posXInput.value);
+        const y = parseInt(posYInput.value);
+
+        const drawWidth = userImg.width * zoom;
+        const drawHeight = userImg.height * zoom;
+        const centerX = (canvas.width / 2) - (drawWidth / 2) + x;
+        const centerY = (canvas.height / 2) - (drawHeight / 2) + y;
+
+        ctx.drawImage(userImg, centerX, centerY, drawWidth, drawHeight);
+        ctx.drawImage(frameImg, 0, 0, canvas.width, canvas.height);
+    }
+
+    // Redraw when frame finishes loading or sliders move
+    frameImg.onload = draw;
+    [zoomInput, posXInput, posYInput].forEach(input => input.addEventListener('input', draw));
+
+    // Download
+    downloadBtn.addEventListener('click', () => {
+        const link = document.createElement('a');
+        link.download = 'framed_photo.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+    });
+</script>
+
+</body>
+</html>
